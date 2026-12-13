@@ -72,6 +72,7 @@ export default function OrdersPage() {
   const [updatingId, setUpdatingId] = useState("");
   const [updatingPaymentId, setUpdatingPaymentId] = useState("");
   const [message, setMessage] = useState("");
+  const [expandedOrders, setExpandedOrders] = useState<string[]>([]);
 
   async function loadOrders() {
     setLoading(true);
@@ -109,7 +110,6 @@ export default function OrdersPage() {
     setOrders(orderList);
 
     const orderIds = orderList.map((order) => order.id);
-
     let items: OrderItem[] = [];
 
     if (orderIds.length > 0) {
@@ -129,23 +129,15 @@ export default function OrdersPage() {
 
     const productIds = [
       ...new Set([
-        ...orderList
-          .map((order) => order.product_id)
-          .filter((id): id is string => Boolean(id)),
-        ...items
-          .map((item) => item.product_id)
-          .filter((id): id is string => Boolean(id)),
+        ...orderList.map((o) => o.product_id).filter((id): id is string => Boolean(id)),
+        ...items.map((i) => i.product_id).filter((id): id is string => Boolean(id)),
       ]),
     ];
 
     const variantIds = [
       ...new Set([
-        ...orderList
-          .map((order) => order.variant_id)
-          .filter((id): id is string => Boolean(id)),
-        ...items
-          .map((item) => item.variant_id)
-          .filter((id): id is string => Boolean(id)),
+        ...orderList.map((o) => o.variant_id).filter((id): id is string => Boolean(id)),
+        ...items.map((i) => i.variant_id).filter((id): id is string => Boolean(id)),
       ]),
     ];
 
@@ -186,6 +178,14 @@ export default function OrdersPage() {
     loadOrders();
   }, []);
 
+  function toggleDetails(orderId: string) {
+    setExpandedOrders((old) =>
+      old.includes(orderId)
+        ? old.filter((id) => id !== orderId)
+        : [...old, orderId]
+    );
+  }
+
   async function updateStatus(orderId: string, newStatus: string) {
     setUpdatingId(orderId);
     setMessage("");
@@ -201,11 +201,9 @@ export default function OrdersPage() {
       return;
     }
 
-    setOrders((oldOrders) =>
-      oldOrders.map((order) =>
-        order.id === orderId
-          ? { ...order, status: newStatus }
-          : order
+    setOrders((old) =>
+      old.map((order) =>
+        order.id === orderId ? { ...order, status: newStatus } : order
       )
     );
 
@@ -234,8 +232,8 @@ export default function OrdersPage() {
       return;
     }
 
-    setOrders((oldOrders) =>
-      oldOrders.map((order) =>
+    setOrders((old) =>
+      old.map((order) =>
         order.id === orderId
           ? { ...order, payment_status: "paid" }
           : order
@@ -289,15 +287,15 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f5eee5] p-4 text-[#2b2118] md:p-8">
+    <main className="min-h-screen bg-[#f5eee5] p-3 text-[#2b2118] md:p-6">
       <div className="mx-auto max-w-7xl">
 
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold text-[#4b2e18]">
+            <h1 className="text-2xl font-bold text-[#4b2e18]">
               Order Management
             </h1>
-            <p className="mt-1 font-medium text-[#655344]">
+            <p className="mt-1 text-sm font-medium text-[#655344]">
               Manage orders and verify customer payments
             </p>
           </div>
@@ -305,76 +303,68 @@ export default function OrdersPage() {
           <button
             onClick={loadOrders}
             disabled={loading}
-            className="rounded-lg bg-[#704522] px-5 py-3 font-bold text-white hover:bg-[#543219] disabled:opacity-50"
+            className="rounded-lg bg-[#704522] px-4 py-2 text-sm font-bold text-white hover:bg-[#543219] disabled:opacity-50"
           >
             {loading ? "Loading..." : "Refresh Orders"}
           </button>
         </div>
 
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#e2d1bd] bg-white p-5 shadow-sm">
-            <p className="font-semibold text-[#655344]">Total Orders</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#4b2e18]">
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <div className="rounded-lg border border-[#e2d1bd] bg-white p-3 shadow-sm">
+            <p className="text-xs font-semibold text-[#655344]">Total Orders</p>
+            <h2 className="mt-1 text-2xl font-bold text-[#4b2e18]">
               {orders.length}
             </h2>
           </div>
 
-          <div className="rounded-xl border border-[#e2d1bd] bg-white p-5 shadow-sm">
-            <p className="font-semibold text-[#655344]">Pending Orders</p>
-            <h2 className="mt-2 text-3xl font-bold text-orange-700">
-              {orders.filter(
-                (o) => o.status?.toLowerCase() === "pending"
-              ).length}
+          <div className="rounded-lg border border-[#e2d1bd] bg-white p-3 shadow-sm">
+            <p className="text-xs font-semibold text-[#655344]">Pending</p>
+            <h2 className="mt-1 text-2xl font-bold text-orange-700">
+              {orders.filter((o) => o.status?.toLowerCase() === "pending").length}
             </h2>
           </div>
 
-          <div className="rounded-xl border border-[#e2d1bd] bg-white p-5 shadow-sm">
-            <p className="font-semibold text-[#655344]">Paid Orders</p>
-            <h2 className="mt-2 text-3xl font-bold text-green-700">
-              {orders.filter(
-                (o) => o.payment_status?.toLowerCase() === "paid"
-              ).length}
+          <div className="rounded-lg border border-[#e2d1bd] bg-white p-3 shadow-sm">
+            <p className="text-xs font-semibold text-[#655344]">Paid Orders</p>
+            <h2 className="mt-1 text-2xl font-bold text-green-700">
+              {orders.filter((o) => o.payment_status?.toLowerCase() === "paid").length}
             </h2>
           </div>
         </div>
 
-        <div className="mb-5 rounded-xl border border-[#e2d1bd] bg-white p-4 shadow-sm">
+        <div className="mb-4 rounded-lg border border-[#e2d1bd] bg-white p-3 shadow-sm">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Order Number, Customer, Phone or Transaction ID..."
-            className="w-full rounded-lg border border-[#cdb99f] bg-white p-3 font-medium text-[#2b2118] outline-none placeholder:text-[#786b5e] focus:border-[#704522] focus:ring-2 focus:ring-[#e8d8c5]"
+            placeholder="Search Order, Customer, Phone or Transaction ID..."
+            className="w-full rounded-lg border border-[#cdb99f] p-3 text-sm font-medium text-[#2b2118] outline-none placeholder:text-[#786b5e] focus:border-[#704522]"
           />
         </div>
 
         {message && (
-          <p className="mb-5 rounded-lg border border-[#e2d1bd] bg-white p-4 font-semibold text-[#4b2e18]">
+          <p className="mb-4 rounded-lg border border-[#e2d1bd] bg-white p-3 text-sm font-semibold text-[#4b2e18]">
             {message}
           </p>
         )}
 
         {loading ? (
-          <div className="rounded-xl bg-white p-10 text-center font-semibold text-[#4b2e18]">
+          <div className="rounded-lg bg-white p-8 text-center font-semibold">
             Loading orders...
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="rounded-xl bg-white p-10 text-center font-semibold text-[#655344]">
+          <div className="rounded-lg bg-white p-8 text-center font-semibold">
             No orders found.
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-3">
             {filteredOrders.map((order) => {
-              const items = orderItems.filter(
-                (item) => item.order_id === order.id
-              );
-
-              const isPaid =
-                order.payment_status?.toLowerCase() === "paid";
-
+              const items = orderItems.filter((item) => item.order_id === order.id);
+              const isPaid = order.payment_status?.toLowerCase() === "paid";
               const isOnlinePayment =
                 order.payment_method === "bkash" ||
                 order.payment_method === "nagad";
+              const isExpanded = expandedOrders.includes(order.id);
 
               const product = getProduct(order.product_id);
               const variant = getVariant(order.variant_id);
@@ -382,243 +372,214 @@ export default function OrdersPage() {
               return (
                 <div
                   key={order.id}
-                  className="rounded-xl border border-[#ddcbb6] bg-white p-5 text-[#2b2118] shadow-sm"
+                  className="overflow-hidden rounded-lg border border-[#ddcbb6] bg-white shadow-sm"
                 >
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2d1bd] pb-4">
-                    <div>
-                      <h2 className="text-xl font-bold text-[#4b2e18]">
-                        {order.order_number}
-                      </h2>
-                      <p className="mt-1 text-sm font-medium text-[#655344]">
-                        {formatDate(order.created_at)}
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-3 md:p-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-extrabold text-[#4b2e18]">
+                          {order.order_number}
+                        </h2>
+                        <span className="rounded-full bg-[#fce7f3] px-2.5 py-1 text-xs font-bold text-[#831843]">
+                          {order.status}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-sm font-bold text-[#2b2118]">
+                        {order.full_name}
+                      </p>
+
+                      <p className="text-xs font-medium text-[#655344]">
+                        {order.phone} · {formatDate(order.created_at)}
                       </p>
                     </div>
 
-                    <span className="rounded-full bg-[#fce7f3] px-4 py-2 text-sm font-bold text-[#831843]">
-                      {order.status}
-                    </span>
+                    <div className="text-right">
+                      <p className="text-xs font-semibold text-[#655344]">
+                        Total Amount
+                      </p>
+                      <p className="text-lg font-extrabold text-[#704522]">
+                        ৳{Number(order.total_amount).toFixed(2)}
+                      </p>
+                      <p className={`text-xs font-bold ${isPaid ? "text-green-700" : "text-red-700"}`}>
+                        {paymentStatusLabel(order.payment_status)}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => toggleDetails(order.id)}
+                      className="w-full rounded-lg border border-[#cdb99f] bg-[#f8f1e8] px-3 py-2 text-sm font-bold text-[#704522] hover:bg-[#efe2d2] sm:w-auto"
+                    >
+                      {isExpanded ? "Hide Details ▲" : "View Details ▼"}
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  {isExpanded && (
+                    <div className="border-t border-[#e2d1bd] bg-[#fffdf9] p-3 md:p-4">
 
-                    <div>
-                      <h3 className="mb-3 text-lg font-bold text-[#4b2e18]">
-                        Customer Information
-                      </h3>
-
-                      <p className="mb-2 font-medium text-[#2b2118]">
-                        <strong>Name:</strong> {order.full_name}
-                      </p>
-
-                      <p className="mb-2 font-medium text-[#2b2118]">
-                        <strong>Phone:</strong> {order.phone}
-                      </p>
-
-                      <p className="mb-2 font-medium text-[#2b2118]">
-                        <strong>City/District:</strong> {order.city}
-                      </p>
-
-                      <p className="mt-3 break-words font-medium text-[#514234]">
-                        <strong>Address:</strong>{" "}
-                        {order.delivery_address}
-                      </p>
-                    </div>
-
-                    <div>
-                      <h3 className="mb-3 text-lg font-bold text-[#4b2e18]">
-                        Product Information
-                      </h3>
-
-                      {items.length > 0 ? (
-                        <div className="space-y-4">
-                          {items.map((item) => {
-                            const itemProduct = getProduct(item.product_id);
-
-                            return (
-                              <div
-                                key={item.id}
-                                className="flex gap-3 border-b border-[#e2d1bd] pb-4 last:border-0"
-                              >
-                                {itemProduct?.image_url && (
-                                  <img
-                                    src={itemProduct.image_url}
-                                    alt={item.product_name}
-                                    className="h-20 w-20 rounded-lg border border-[#ddcbb6] object-cover"
-                                  />
-                                )}
-
-                                <div className="text-sm font-medium text-[#2b2118]">
-                                  <p className="mb-1 font-bold text-[#4b2e18]">
-                                    {item.product_name}
-                                  </p>
-                                  <p>Size: {item.size || "N/A"}</p>
-                                  <p>Color: {item.color || "N/A"}</p>
-                                  <p>Quantity: {item.quantity}</p>
-                                  <p>
-                                    Unit Price: ৳
-                                    {Number(item.unit_price).toFixed(2)}
-                                  </p>
-                                  <p className="mt-1 font-bold text-[#704522]">
-                                    Item Total: ৳
-                                    {Number(item.subtotal).toFixed(2)}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="rounded-lg border border-[#e2d1bd] bg-white p-3">
+                          <h3 className="mb-2 font-bold text-[#4b2e18]">
+                            Customer Information
+                          </h3>
+                          <p className="mb-1 text-sm"><strong>Name:</strong> {order.full_name}</p>
+                          <p className="mb-1 text-sm"><strong>Phone:</strong> {order.phone}</p>
+                          <p className="mb-1 text-sm"><strong>City/District:</strong> {order.city}</p>
+                          <p className="break-words text-sm">
+                            <strong>Address:</strong> {order.delivery_address}
+                          </p>
                         </div>
-                      ) : (
-                        <>
-                          {product?.image_url && (
-                            <img
-                              src={product.image_url}
-                              alt={product.name}
-                              className="mb-3 h-20 w-20 rounded-lg border border-[#ddcbb6] object-cover"
-                            />
+
+                        <div className="rounded-lg border border-[#e2d1bd] bg-white p-3">
+                          <h3 className="mb-2 font-bold text-[#4b2e18]">
+                            Product Information
+                          </h3>
+
+                          {items.length > 0 ? (
+                            <div className="space-y-3">
+                              {items.map((item) => {
+                                const itemProduct = getProduct(item.product_id);
+
+                                return (
+                                  <div key={item.id} className="flex gap-3 border-b border-[#eee1d2] pb-3 last:border-0">
+                                    {itemProduct?.image_url && (
+                                      <img
+                                        src={itemProduct.image_url}
+                                        alt={item.product_name}
+                                        className="h-16 w-16 rounded-md border object-cover"
+                                      />
+                                    )}
+                                    <div className="text-sm">
+                                      <p className="font-bold text-[#4b2e18]">{item.product_name}</p>
+                                      <p>Size: {item.size || "N/A"} · Color: {item.color || "N/A"}</p>
+                                      <p>Quantity: {item.quantity}</p>
+                                      <p>Unit Price: ৳{Number(item.unit_price).toFixed(2)}</p>
+                                      <p className="font-bold text-[#704522]">
+                                        Item Total: ৳{Number(item.subtotal).toFixed(2)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <>
+                              {product?.image_url && (
+                                <img
+                                  src={product.image_url}
+                                  alt={product.name}
+                                  className="mb-2 h-16 w-16 rounded-md border object-cover"
+                                />
+                              )}
+                              <p className="text-sm"><strong>Product:</strong> {product?.name || "Product not found"}</p>
+                              <p className="text-sm"><strong>Size:</strong> {variant?.size || "N/A"}</p>
+                              <p className="text-sm"><strong>Color:</strong> {variant?.color || "N/A"}</p>
+                              <p className="text-sm"><strong>Quantity:</strong> {order.quantity}</p>
+                              <p className="text-sm"><strong>Unit Price:</strong> ৳{Number(order.unit_price).toFixed(2)}</p>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-[#e2d1bd] bg-[#f8f1e8] p-3">
+                        <div className="flex justify-between gap-3 text-sm font-semibold">
+                          <span>Subtotal</span>
+                          <strong>৳{Number(order.subtotal).toFixed(2)}</strong>
+                        </div>
+                        <div className="mt-2 flex justify-between gap-3 text-sm font-semibold">
+                          <span>Delivery Charge</span>
+                          <strong>৳{Number(order.delivery_charge).toFixed(2)}</strong>
+                        </div>
+                        <div className="mt-3 flex justify-between gap-3 border-t border-[#d6c1a8] pt-3">
+                          <strong>Total Amount</strong>
+                          <strong className="text-lg font-extrabold text-[#704522]">
+                            ৳{Number(order.total_amount).toFixed(2)}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-[#d8c3aa] bg-white p-3">
+                        <h3 className="mb-2 font-bold text-[#4b2e18]">
+                          Payment Information
+                        </h3>
+
+                        <p className="text-sm font-semibold">
+                          <strong>Payment Method:</strong> {paymentMethodLabel(order.payment_method)}
+                        </p>
+
+                        {isOnlinePayment && (
+                          <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                            <p className="text-sm font-bold text-blue-950">Transaction ID</p>
+                            <p className="mt-1 break-all font-mono text-sm font-bold text-blue-900">
+                              {order.transaction_id || "Not provided"}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          <p className="text-sm font-semibold">
+                            <strong>Payment Status:</strong>{" "}
+                            <span className={isPaid ? "font-extrabold text-green-700" : "font-extrabold text-red-700"}>
+                              {paymentStatusLabel(order.payment_status)}
+                            </span>
+                          </p>
+
+                          {isOnlinePayment && !isPaid && (
+                            <button
+                              onClick={() => verifyPayment(order.id)}
+                              disabled={updatingPaymentId === order.id || !order.transaction_id}
+                              className="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {updatingPaymentId === order.id ? "Updating..." : "Mark as Paid"}
+                            </button>
                           )}
 
-                          <p className="mb-2 font-medium">
-                            <strong>Product:</strong>{" "}
-                            {product?.name || "Product not found"}
+                          {isPaid && (
+                            <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
+                              Payment Verified
+                            </span>
+                          )}
+                        </div>
+
+                        {isOnlinePayment && !order.transaction_id && (
+                          <p className="mt-2 text-sm font-semibold text-red-700">
+                            Transaction ID is missing. Payment cannot be marked as Paid.
                           </p>
-                          <p className="mb-2 font-medium">
-                            <strong>Size:</strong> {variant?.size || "N/A"}
+                        )}
+
+                        {order.payment_method === "cash_on_delivery" && (
+                          <p className="mt-2 text-sm text-[#514234]">
+                            Cash on Delivery: collect payment from the customer upon delivery.
                           </p>
-                          <p className="mb-2 font-medium">
-                            <strong>Color:</strong> {variant?.color || "N/A"}
-                          </p>
-                          <p className="mb-2 font-medium">
-                            <strong>Quantity:</strong> {order.quantity}
-                          </p>
-                          <p className="font-medium">
-                            <strong>Unit Price:</strong> ৳
-                            {Number(order.unit_price).toFixed(2)}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-6 rounded-xl border border-[#e2d1bd] bg-[#f8f1e8] p-4">
-                    <div className="flex justify-between gap-3 font-semibold text-[#2b2118]">
-                      <span>Subtotal</span>
-                      <strong>৳{Number(order.subtotal).toFixed(2)}</strong>
-                    </div>
-
-                    <div className="mt-3 flex justify-between gap-3 font-semibold text-[#2b2118]">
-                      <span>Delivery Charge</span>
-                      <strong>
-                        ৳{Number(order.delivery_charge).toFixed(2)}
-                      </strong>
-                    </div>
-
-                    <div className="mt-4 flex justify-between gap-3 border-t border-[#d6c1a8] pt-4 text-lg">
-                      <strong className="text-[#3b2818]">
-                        Total Amount
-                      </strong>
-                      <strong className="text-xl font-extrabold text-[#704522]">
-                        ৳{Number(order.total_amount).toFixed(2)}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 rounded-xl border border-[#d8c3aa] bg-white p-4">
-                    <h3 className="mb-4 text-lg font-bold text-[#4b2e18]">
-                      Payment Information
-                    </h3>
-
-                    <p className="font-semibold text-[#2b2118]">
-                      <strong>Payment Method:</strong>{" "}
-                      {paymentMethodLabel(order.payment_method)}
-                    </p>
-
-                    {isOnlinePayment && (
-                      <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-4">
-                        <p className="font-bold text-blue-950">
-                          Transaction ID
-                        </p>
-
-                        <p className="mt-2 break-all font-mono text-base font-bold text-blue-900">
-                          {order.transaction_id || "Not provided"}
-                        </p>
+                        )}
                       </div>
-                    )}
 
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <p className="font-semibold text-[#2b2118]">
-                        <strong>Payment Status:</strong>{" "}
-                        <span
-                          className={
-                            isPaid
-                              ? "font-extrabold text-green-700"
-                              : "font-extrabold text-red-700"
-                          }
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <label className="text-sm font-bold text-[#4b2e18]">
+                          Update Order Status:
+                        </label>
+
+                        <select
+                          value={order.status}
+                          disabled={updatingId === order.id}
+                          onChange={(e) => updateStatus(order.id, e.target.value)}
+                          className="min-w-40 rounded-lg border border-[#cdb99f] bg-white px-3 py-2 text-sm font-semibold text-[#2b2118] outline-none focus:border-[#704522] disabled:opacity-50"
                         >
-                          {paymentStatusLabel(order.payment_status)}
-                        </span>
-                      </p>
+                          {STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
 
-                      {isOnlinePayment && !isPaid && (
-                        <button
-                          onClick={() => verifyPayment(order.id)}
-                          disabled={
-                            updatingPaymentId === order.id ||
-                            !order.transaction_id
-                          }
-                          className="rounded-lg bg-green-700 px-5 py-2.5 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {updatingPaymentId === order.id
-                            ? "Updating..."
-                            : "Mark as Paid"}
-                        </button>
-                      )}
-
-                      {isPaid && (
-                        <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
-                          Payment Verified
-                        </span>
-                      )}
+                        {updatingId === order.id && (
+                          <span className="text-sm font-semibold text-[#655344]">
+                            Updating...
+                          </span>
+                        )}
+                      </div>
                     </div>
-
-                    {isOnlinePayment && !order.transaction_id && (
-                      <p className="mt-3 font-semibold text-red-700">
-                        Transaction ID is missing. Payment cannot be marked as Paid.
-                      </p>
-                    )}
-
-                    {order.payment_method === "cash_on_delivery" && (
-                      <p className="mt-3 font-medium text-[#514234]">
-                        Cash on Delivery: collect payment from the customer upon delivery.
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <label className="font-bold text-[#4b2e18]">
-                      Update Order Status:
-                    </label>
-
-                    <select
-                      value={order.status}
-                      disabled={updatingId === order.id}
-                      onChange={(e) =>
-                        updateStatus(order.id, e.target.value)
-                      }
-                      className="min-w-48 rounded-lg border border-[#cdb99f] bg-white p-3 font-semibold text-[#2b2118] outline-none focus:border-[#704522] disabled:opacity-50"
-                    >
-                      {STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-
-                    {updatingId === order.id && (
-                      <span className="font-semibold text-[#655344]">
-                        Updating...
-                      </span>
-                    )}
-                  </div>
+                  )}
                 </div>
               );
             })}
