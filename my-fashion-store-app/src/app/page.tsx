@@ -123,7 +123,9 @@ export default function Home() {
       const saved = localStorage.getItem("fashion_order_list");
       if (saved) {
         const items: OrderItem[] = JSON.parse(saved);
-        setOrderCount(items.reduce((sum, item) => sum + item.quantity, 0));
+        setOrderCount(
+          items.reduce((sum, item) => sum + item.quantity, 0)
+        );
       }
     } catch {
       setOrderCount(0);
@@ -191,6 +193,18 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f8f3eb] text-[#49382c]">
 
+      {/* Fixed Order List Button */}
+      <a
+        href="/order-list"
+        className="fixed right-3 top-3 z-50 flex items-center gap-2 rounded-full border-2 border-white bg-[#49382c] px-4 py-3 font-bold text-white shadow-xl transition hover:bg-[#75553e] sm:right-6 sm:top-5"
+      >
+        <span className="text-xl">🛍️</span>
+        <span>Order List</span>
+        <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-[#f1c9a5] px-2 text-sm font-bold text-[#49382c]">
+          {orderCount}
+        </span>
+      </a>
+
       <div className="bg-[#49382c] py-2 text-center text-sm text-white">
         Welcome to {storeName} | New Collection Available
       </div>
@@ -208,15 +222,6 @@ export default function Home() {
         </nav>
 
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <a href="/login" className="hover:text-[#a77b55]">Login</a>
-
-          <a
-            href="/order-list"
-            className="rounded-md bg-[#49382c] px-4 py-2 font-semibold text-white hover:bg-[#75553e]"
-          >
-            Order List ({orderCount})
-          </a>
-
           {whatsappLink && (
             <a
               href={whatsappLink}
