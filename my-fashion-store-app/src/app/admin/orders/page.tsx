@@ -86,11 +86,18 @@ export default function OrdersPage() {
       return;
     }
 
+    const { data: roleData, error: roleError } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
     if (
-      authData.user.email?.toLowerCase() !==
-      "mmssroysurjo420@gmail.com"
+      roleError ||
+      !roleData ||
+      !["super_admin", "manager", "order_manager"].includes(roleData.role)
     ) {
-      setMessage("Access denied. Admin only.");
+      setMessage("Access denied. You do not have permission to manage orders.");
       setLoading(false);
       return;
     }
@@ -186,7 +193,12 @@ export default function OrdersPage() {
     );
   }
 
+  // Update Order Status + Activity Logging
   async function updateStatus(orderId: string, newStatus: string) {
+    const oldOrder = orders.find((order) => order.id === orderId);
+
+    if (!oldOrder || oldOrder.status === newStatus) return;
+
     setUpdatingId(orderId);
     setMessage("");
 
@@ -207,16 +219,47 @@ export default function OrdersPage() {
       )
     );
 
-    setMessage("Order status updated successfully!");
+    const { error: logError } = await supabase.rpc("log_admin_activity", {
+      p_action: "ORDER_STATUS_UPDATED",
+      p_table_name: "orders",
+      p_record_id: orderId,
+      p_details: {
+        order_number: oldOrder.order_number,
+        customer_name: oldOrder.full_name,
+        old_status: oldOrder.status,
+        new_status: newStatus,
+      },
+    });
+
+    if (logError) {
+      console.error("Order activity log error:", logError);
+      setMessage(
+        "Order updated, but Activity Log could not be saved: " +
+          logError.message
+      );
+    } else {
+      setMessage("Order status updated and Activity Log saved!");
+    }
+
     setUpdatingId("");
   }
 
+  // Verify Payment + Activity Logging
   async function verifyPayment(orderId: string) {
     const confirmed = window.confirm(
       "Have you verified the payment in your bKash/Nagad account? Check that the Transaction ID and amount match before continuing."
     );
 
     if (!confirmed) return;
+
+    const oldOrder = orders.find((order) => order.id === orderId);
+
+    if (!oldOrder) return;
+
+    if (!oldOrder.transaction_id) {
+      setMessage("Transaction ID is missing. Payment cannot be verified.");
+      return;
+    }
 
     setUpdatingPaymentId(orderId);
     setMessage("");
@@ -240,7 +283,30 @@ export default function OrdersPage() {
       )
     );
 
-    setMessage("Payment marked as Paid successfully!");
+    const { error: logError } = await supabase.rpc("log_admin_activity", {
+      p_action: "PAYMENT_MARKED_PAID",
+      p_table_name: "orders",
+      p_record_id: orderId,
+      p_details: {
+        order_number: oldOrder.order_number,
+        customer_name: oldOrder.full_name,
+        payment_method: oldOrder.payment_method,
+        transaction_id: oldOrder.transaction_id,
+        old_payment_status: oldOrder.payment_status,
+        new_payment_status: "paid",
+      },
+    });
+
+    if (logError) {
+      console.error("Payment activity log error:", logError);
+      setMessage(
+        "Payment updated, but Activity Log could not be saved: " +
+          logError.message
+      );
+    } else {
+      setMessage("Payment marked as Paid and Activity Log saved!");
+    }
+
     setUpdatingPaymentId("");
   }
 
