@@ -61,6 +61,7 @@ export default function Home() {
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [selectedColors, setSelectedColors] = useState<Record<string, string>>({});
   const [selectedImageIndexes, setSelectedImageIndexes] = useState<Record<string, number>>({});
+  const [hoveredImageIndexes, setHoveredImageIndexes] = useState<Record<string, number>>({});
 
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchText, setSearchText] = useState("");
@@ -423,7 +424,7 @@ export default function Home() {
   function openImageViewer(productId: string, imageIndex: number) {
     setViewerProductId(productId);
     setViewerImageIndex(imageIndex);
-    setZoom(1.2);
+    setZoom(1);
     setPan({ x: 0, y: 0 });
   }
 
@@ -437,13 +438,13 @@ export default function Home() {
 
   function changeViewerImage(index: number) {
     setViewerImageIndex(index);
-    setZoom(1.2);
+    setZoom(1);
     setPan({ x: 0, y: 0 });
   }
 
   function changeZoom(amount: number) {
     setZoom((current) => {
-      const next = Math.min(3, Math.max(1, current + amount));
+      const next = Math.min(4, Math.max(1, current + amount));
       if (next === 1) setPan({ x: 0, y: 0 });
       return next;
     });
@@ -649,7 +650,7 @@ export default function Home() {
             </span>
             <button
               onClick={() => changeZoom(0.25)}
-              disabled={zoom >= 3}
+              disabled={zoom >= 4}
               className="h-10 w-10 rounded-full bg-white/20 text-2xl text-white disabled:opacity-40"
             >
               +
@@ -911,6 +912,10 @@ export default function Home() {
                 selectedImageIndexes[product.id] ?? 0,
                 Math.max(productImages.length - 1, 0)
               );
+              const displayedImageIndex = Math.min(
+                hoveredImageIndexes[product.id] ?? activeImageIndex,
+                Math.max(productImages.length - 1, 0)
+              );
 
               const productVariants = variants.filter((variant) => variant.product_id === product.id);
               const availableVariants = productVariants.filter((variant) => variant.stock > 0);
@@ -946,34 +951,58 @@ export default function Home() {
                   data-product-id={product.id}
                   className="recently-viewed-card min-w-0 overflow-hidden rounded-lg border border-[#eadbc9] bg-white shadow-sm transition hover:shadow-md"
                 >
-                  {/* Product Image */}
-                  <div className="relative flex h-40 items-center justify-center overflow-hidden bg-[#f3eee7] sm:h-48">
+                  {/* Product Image - 4:5 fashion card with hover gallery preview */}
+                  <div
+                    className="group relative aspect-[4/5] w-full overflow-hidden bg-[#f3eee7]"
+                    onMouseEnter={() => {
+                      if (productImages.length > 1) {
+                        setHoveredImageIndexes((prev) => ({
+                          ...prev,
+                          [product.id]: (activeImageIndex + 1) % productImages.length,
+                        }));
+                      }
+                    }}
+                    onMouseLeave={() => {
+                      setHoveredImageIndexes((prev) => {
+                        const next = { ...prev };
+                        delete next[product.id];
+                        return next;
+                      });
+                    }}
+                  >
                     {productImages.length > 0 ? (
                       <button
                         type="button"
-                        onClick={() => openImageViewer(product.id, activeImageIndex)}
+                        onClick={() => openImageViewer(product.id, displayedImageIndex)}
                         className="h-full w-full cursor-zoom-in"
+                        aria-label={`${product.name} ছবিটি বড় করে দেখুন`}
                       >
                         <img
-                          src={productImages[activeImageIndex]}
+                          src={productImages[displayedImageIndex]}
                           alt={product.name}
-                          className="product-main-image h-full w-full object-contain p-1.5"
+                          loading="lazy"
+                          className="product-main-image h-full w-full object-contain p-2 transition duration-500 group-hover:scale-[1.04]"
                         />
                       </button>
                     ) : (
-                      <span className="text-5xl">👕</span>
+                      <span className="flex h-full items-center justify-center text-5xl">👕</span>
                     )}
 
                     {discount > 0 && (
-                      <span className="absolute left-1.5 top-1.5 rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white shadow">
+                      <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-extrabold text-white shadow sm:text-xs">
                         {discount}% OFF
                       </span>
                     )}
 
                     {productImages.length > 1 && (
-                      <span className="absolute bottom-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-semibold text-white">
-                        {activeImageIndex + 1}/{productImages.length}
-                      </span>
+                      <>
+                        <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2.5 py-1 text-[9px] font-semibold text-white">
+                          {displayedImageIndex + 1}/{productImages.length}
+                        </span>
+                        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-2 py-1 text-[9px] font-semibold text-[#49382c] opacity-0 shadow transition group-hover:opacity-100">
+                          Hover to preview • Click to zoom
+                        </span>
+                      </>
                     )}
                   </div>
 
@@ -989,8 +1018,18 @@ export default function Home() {
                               [product.id]: index,
                             }))
                           }
+                          onMouseEnter={() =>
+                            setHoveredImageIndexes((prev) => ({ ...prev, [product.id]: index }))
+                          }
+                          onMouseLeave={() =>
+                            setHoveredImageIndexes((prev) => {
+                              const next = { ...prev };
+                              delete next[product.id];
+                              return next;
+                            })
+                          }
                           className={`h-8 w-8 shrink-0 overflow-hidden rounded border ${
-                            activeImageIndex === index ? "border-[#a77b55]" : "border-transparent opacity-70"
+                            displayedImageIndex === index ? "border-[#a77b55]" : "border-transparent opacity-70"
                           }`}
                         >
                           <img src={image} alt={`${product.name} ${index + 1}`} className="h-full w-full object-cover" />
